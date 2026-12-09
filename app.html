@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แอปควบคุม · อุ่นใจ Box</title>
+<meta name="claude:search" content="หน้าแนวคิดแอปมือถือสำหรับควบคุมกล่องข้าวอุ่นร้อนอุ่นใจ Box มีแอปจำลองในกรอบโทรศัพท์ที่กดเชื่อมต่อบลูทูธ ดูอุณหภูมิแบบเกจวงกลม เลือกโปรแกรมอุ่นตามชนิดอาหาร ตั้งเวลาพร้อมทาน และดูกราฟอุณหภูมิได้ ข้างกันเป็นฉาก 3 มิติของมือถือกับกล่องข้าวที่ทำงานตาม ต่อด้วยวิธีใช้งาน แผนผังระบบ และคำถามที่พบบ่อย">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: หน้าเปิดตัวแอปคู่กับเครื่องใช้ในครัว อบอุ่น เป็นมิตร
+   IDEA: แอปจริงในมือถือ + ของจริงในฉาก 3 มิติ ที่คุยกันแบบสด
+   PICTURE: มือถือที่กดได้ทางซ้าย ฉาก 3D มือถือกับกล่องข้าวมีคลื่นสัญญาณทางขวา
+   COLOUR and TYPE: มินต์ + เขียวเข้ม + ส้มความร้อน, Prompt + IBM Plex Sans Thai
+   LAYOUT: เมนู → hero (แอป + 3D) → โปรแกรมอาหาร → วิธีใช้ → แผนผังระบบ → FAQ */
+:root{color-scheme:light dark;--body:#bfe3d8;--bg:light-dark(#ffffff,#0f1413);--ink:light-dark(#13201c,#e7f0ec);--mute:light-dark(#566661,#9db0a9);--line:light-dark(#dbe5e1,#26312d);--deep:light-dark(#1f6b57,#86d9bf);--heat:#ff7448;--paper:light-dark(#f3f8f6,#161d1b);--card:light-dark(#ffffff,#18201e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Prompt,"IBM Plex Sans Thai",sans-serif;line-height:1.12;text-wrap:balance;margin:0;font-weight:600}
+h2{font-size:clamp(28px,3.6vw,40px)}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.small{font-size:13px;color:var(--mute)}.kick{font:600 15px Prompt,sans-serif;color:var(--deep);margin:0 0 8px}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:none}
+.logo{display:flex;align-items:center;gap:10px;font:700 20px Prompt,sans-serif;color:var(--ink);text-decoration:none;flex:none}
+.logo i{width:30px;height:22px;border-radius:7px;background:var(--body);border:2px solid var(--ink);position:relative}
+.logo i::after{content:"";position:absolute;left:7px;right:7px;top:-7px;height:5px;border-radius:4px;background:var(--ink)}
+.links{display:flex;gap:4px;overflow-x:auto;margin-left:auto}
+.links a{flex:none;color:var(--mute);text-decoration:none;padding:10px 12px;border-radius:10px;white-space:nowrap;font-size:15px}
+.links a:hover{color:var(--ink);background:var(--paper)}.links a.here{color:var(--ink);background:var(--paper);font-weight:600}
+@media(max-width:520px){.logo{font-size:17px}.links a{padding:10px 8px;font-size:14px}}
+</style>
+<nav><div class="wrap">
+  <a class="logo" href="index.html"><i aria-hidden="true"></i>อุ่นใจ Box</a>
+  <div class="links"><a href="index.html">ตัวกล่อง</a><a href="app.html" class="here">แอปควบคุม</a><a href="#programs">โปรแกรมอาหาร</a><a href="#howto">วิธีใช้</a><a href="#faq">คำถาม</a></div>
+</div></nav>
+
+<style>
+.hero{background:linear-gradient(180deg,color-mix(in srgb,var(--body) 55%,var(--bg)) 0%,var(--bg) 100%);padding-top:clamp(28px,4vw,56px)}
+.hhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px;margin-bottom:28px}
+.hero h1{font-size:clamp(32px,5.2vw,58px);font-weight:700;max-width:12em}
+.hero h1 em{font-style:normal;color:var(--heat)}
+.hero .lead{max-width:46ch;margin:0;color:var(--mute);font-size:17px}
+.duo{display:grid;grid-template-columns:380px minmax(0,1fr);gap:28px;align-items:stretch}
+.stage{position:relative;min-height:600px;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(110% 85% at 50% 15%,light-dark(#ffffff,#26322e),light-dark(#dbece6,#0c1110));box-shadow:0 30px 60px -30px rgba(20,60,50,.35)}
+.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none;cursor:grab}
+.cap{position:absolute;left:16px;bottom:14px;max-width:calc(100% - 32px);font-size:13px;color:var(--mute);background:color-mix(in srgb,var(--bg) 75%,transparent);padding:4px 10px;border-radius:99px;pointer-events:none}
+.badge{position:absolute;top:14px;left:14px;display:flex;gap:8px;align-items:center;font:600 14px Prompt,sans-serif;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(6px);padding:6px 12px;border-radius:99px;border:1px solid var(--line)}
+.badge b{width:10px;height:10px;border-radius:50%;background:#9aa3a0}.badge.on b{background:#3b82f6;box-shadow:0 0 0 4px rgba(59,130,246,.2)}
+@media(max-width:960px){.duo{grid-template-columns:minmax(0,1fr)}.stage{min-height:440px}}
+</style>
+<header class="hero band">
+ <div class="wrap">
+  <div class="hhead">
+   <div><p class="kick">ไอเดียต่อยอด · แอปควบคุมผ่านบลูทูธ</p><h1><span style="white-space:nowrap">สั่งอุ่นจากมือถือ</span> <em style="white-space:nowrap">ร้อนทันมื้อ</em></h1></div>
+   <p class="lead">แอปทางซ้ายกดใช้ได้จริง เชื่อมต่อแล้วลองเลือกโปรแกรมตามชนิดอาหาร กล่องข้าวในฉาก 3 มิติทางขวาจะอุ่นตาม จอบนมือถือกับจอบนกล่องจะแสดงอุณหภูมิเดียวกัน</p>
+  </div>
+  <div class="duo">
+
+<style>
+.phone{width:100%;max-width:380px;margin:0 auto;aspect-ratio:9/18.5;max-height:780px;border-radius:52px;background:#0d0f0f;padding:12px;box-shadow:0 40px 80px -30px rgba(10,40,30,.55),inset 0 0 0 2px #2b2f2e;position:relative}
+.scr{position:relative;height:100%;border-radius:40px;overflow:hidden;background:#f4f8f6;color:#13201c;display:flex;flex-direction:column;font-size:15px}
+.isl{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:96px;height:28px;border-radius:20px;background:#0d0f0f;z-index:3}
+.sbar{display:flex;justify-content:space-between;padding:14px 28px 6px;font:600 14px Prompt,sans-serif;height:46px;flex:none}
+.ahead{display:flex;align-items:center;justify-content:space-between;padding:6px 20px 10px;flex:none}
+.ahead h2{font-size:22px}
+.conn{display:flex;align-items:center;gap:6px;font-size:13px;border:0;border-radius:99px;padding:6px 12px;background:#e3ece8;min-height:34px}
+.conn i{width:8px;height:8px;border-radius:50%;background:#9aa3a0}
+.conn.on{background:#dceafe;color:#1d4ed8}.conn.on i{background:#3b82f6}
+.conn.scan i{background:#f59e0b;animation:blink .6s infinite}
+@keyframes blink{50%{opacity:.2}}
+.body{flex:1;overflow-y:auto;padding:4px 16px 16px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #e3ece8;padding:6px 6px 18px}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:#7a8a85;min-height:50px;padding:4px 0}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button[aria-selected=true]{color:#1f6b57;font-weight:600}
+.view[hidden]{display:none}
+.c{background:#fff;border-radius:22px;padding:16px;box-shadow:0 2px 10px rgba(20,60,50,.06);margin-bottom:12px}
+.gauge{position:relative;width:210px;height:210px;margin:4px auto 0}
+.gauge svg{width:100%;height:100%;transform:rotate(135deg)}
+.gauge .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge strong{font:700 54px/1 Prompt,sans-serif;font-variant-numeric:tabular-nums}
+.gauge small{font-size:13px;color:#566661}
+.gauge .st{margin-top:6px;font:600 13px Prompt,sans-serif;padding:3px 10px;border-radius:99px;background:#e3ece8;color:#566661}
+.gauge .st.heat{background:#ffe6dc;color:#c2410c}.gauge .st.ready{background:#d7f5e6;color:#15803d}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:12px}
+.row3 div{background:#f4f8f6;border-radius:14px;padding:8px 4px}.row3 span{display:block;font-size:11.5px;color:#566661}.row3 b{font:600 15px Prompt,sans-serif}
+.pbtn{width:100%;min-height:54px;border:0;border-radius:18px;background:#13201c;color:#fff;font:600 17px Prompt,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+.pbtn.on{background:var(--heat)}
+.pbtn:disabled{opacity:.4;cursor:not-allowed}
+.cur{display:flex;align-items:center;gap:12px}
+.cur .ic{width:46px;height:46px;border-radius:14px;background:#e3f3ed;display:grid;place-items:center;flex:none}
+.cur .ic svg{width:30px;height:30px}
+.cur b{display:block;font:600 16px Prompt,sans-serif}.cur span{font-size:13px;color:#566661}
+.cur button{margin-left:auto;border:1px solid #dbe5e1;background:#fff;border-radius:12px;min-height:38px;padding:0 12px;font-size:13px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fg{border:2px solid transparent;background:#fff;border-radius:18px;padding:12px;text-align:left;box-shadow:0 2px 10px rgba(20,60,50,.06);display:flex;flex-direction:column;gap:4px;min-height:112px}
+.fg svg{width:34px;height:34px}
+.fg b{font:600 15px Prompt,sans-serif;line-height:1.2}.fg span{font-size:12px;color:#566661}
+.fg[aria-pressed=true]{border-color:#1f6b57;background:#eef8f4}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:18px 20px 26px;box-shadow:0 -10px 40px rgba(0,0,0,.18);transform:translateY(105%);transition:transform .3s;z-index:4}
+.sheet.on{transform:none}
+.sheet h3{font-size:20px}
+.adj{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eef2f0}
+.adj .st2{display:flex;align-items:center;gap:10px}
+.adj button{width:40px;height:40px;border-radius:12px;border:1px solid #dbe5e1;background:#fff;font-size:20px;line-height:1}
+.adj b{font:600 18px Prompt,sans-serif;min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:#566661;background:#f4f8f6;border-radius:12px;padding:8px 10px;margin-top:10px}
+.sw{position:relative;width:52px;height:30px;flex:none}.sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#cfd9d5;transition:.2s;pointer-events:none}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw input:checked+i{background:#1f6b57}.sw input:checked+i::after{transform:translateX(22px)}
+.li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eef2f0}.li:last-child{border:0}
+.li .tx{flex:1}.li b{display:block;font:600 15px Prompt,sans-serif}.li span{font-size:12.5px;color:#566661}
+input[type=time],select{font:inherit;font-size:16px;border:1px solid #dbe5e1;border-radius:12px;min-height:44px;padding:0 10px;background:#fff;color:#13201c;width:100%}
+.plan{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin-top:10px}.plan b{font-family:Prompt,sans-serif;text-align:right}
+.chart{position:relative;height:170px}.chart svg{position:absolute;inset:0;width:100%;height:100%}
+.toast{position:absolute;left:14px;right:14px;top:52px;background:rgba(20,28,26,.92);color:#fff;border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:center;transform:translateY(-200px);opacity:0;transition:transform .35s,opacity .35s;z-index:5;font-size:13.5px}
+.toast.on{transform:none;opacity:1}.toast i{width:32px;height:32px;border-radius:9px;background:var(--body);flex:none;display:grid;place-items:center}
+.toast b{display:block;font:600 14px Prompt,sans-serif}
+.empty{text-align:center;padding:30px 10px;color:#566661}
+.empty svg{width:64px;height:64px;display:block;margin:0 auto 8px}
+.cbtn{min-height:48px;border:0;border-radius:14px;background:#1f6b57;color:#fff;font:600 16px Prompt,sans-serif;padding:0 20px;width:100%}
+</style>
+   <div class="phone" aria-label="แอปจำลอง">
+    <div class="scr">
+     <div class="isl"></div>
+     <div class="sbar"><span id="clock">12:00</span><span id="sbBat">● 82%</span></div>
+     <div class="toast" id="toast"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#13201c" stroke-width="2.2"><path d="M6 10a6 6 0 0 1 12 0v4l2 3H4l2-3z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></i><div><b id="tT">อุ่นใจ Box</b><span id="tM">ข้อความ</span></div></div>
+     <div class="ahead"><h2 id="vTitle">หน้าหลัก</h2><button class="conn" id="conn"><i></i><span>ยังไม่เชื่อมต่อ</span></button></div>
+     <div class="body">
+      <!-- HOME -->
+      <div class="view" id="vHome">
+        <div id="homeOff" class="c empty">
+          <svg viewBox="0 0 64 64" fill="none" stroke="#1f6b57" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="26" width="44" height="28" rx="8" fill="#bfe3d8"/><rect x="10" y="18" width="44" height="9" rx="4"/><path d="M26 6l12 12-6 6V0l6 6-12 12"/></svg>
+          <b style="font-family:Prompt;font-size:17px;color:#13201c">ยังไม่ได้เชื่อมต่อกล่องข้าว</b>
+          <p style="margin:6px 0 14px;font-size:13px">เปิดบลูทูธแล้วกดปุ่มเปิดบนกล่องค้างไว้ 3 วินาที</p>
+          <button class="cbtn" id="pairBtn">ค้นหาและเชื่อมต่อ</button>
+        </div>
+        <div id="homeTip" class="c"><b style="font-family:Prompt">เชื่อมต่อแล้วทำอะไรได้บ้าง</b><div class="li"><div class="tx"><b>ดูอุณหภูมิสด</b><span>เห็นอุณหภูมิในกล่องตลอดเวลา</span></div></div><div class="li"><div class="tx"><b>เลือกโปรแกรมตามอาหาร</b><span>8 โปรแกรม ปรับอุณหภูมิกับเวลาได้</span></div></div><div class="li"><div class="tx"><b>ตั้งเวลาพร้อมทาน</b><span>อุ่นให้เสร็จพอดีเวลาพักเที่ยง</span></div></div></div>
+        <div id="homeOn" hidden>
+          <div class="c">
+            <div class="gauge"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#e3ece8" stroke-width="9" stroke-dasharray="197.9 263.9" stroke-linecap="round"/><circle id="gArc" cx="50" cy="50" r="42" fill="none" stroke="url(#gg)" stroke-width="9" stroke-dasharray="0 263.9" stroke-linecap="round"/><circle id="gTgt" r="4" fill="#13201c" cx="92" cy="50"/><defs><linearGradient id="gg"><stop offset="0" stop-color="#6fd3b2"/><stop offset="1" stop-color="#ff7448"/></linearGradient></defs></svg>
+              <div class="mid"><small>ในกล่องตอนนี้</small><strong id="gNow">30°</strong><small>ตั้งไว้ <b id="gTgtT">65°C</b></small><span class="st" id="gSt">ปิดอยู่</span></div></div>
+            <div class="row3"><div><span>แบตเตอรี่</span><b id="hBat">82%</b></div><div><span>ฝา</span><b id="hLid">ล็อกแล้ว</b></div><div><span>เหลือเวลา</span><b id="hEta">–</b></div></div>
+            <button class="pbtn" id="pBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.6 6.6a8 8 0 1 0 10.8 0"/></svg><span>เริ่มอุ่น</span></button>
+          </div>
+          <div class="c cur"><div class="ic" id="curIc"></div><div><b id="curN">ข้าวสวย</b><span id="curD">65°C · คงความร้อน 20 นาที</span></div><button id="chg">เปลี่ยน</button></div>
+          <div class="c"><div class="li" style="padding-top:0"><div class="tx"><b>ตั้งเวลาพร้อมทาน</b><span id="schedSum">ปิดอยู่</span></div><button class="conn" style="background:#f4f8f6" id="toSched">ตั้งค่า</button></div></div>
+        </div>
+      </div>
+      <!-- PROGRAMS -->
+      <div class="view" id="vProg" hidden>
+        <p style="margin:0 0 10px;font-size:13px;color:#566661">เลือกตามชนิดอาหาร แอปจะตั้งอุณหภูมิและเวลาให้เอง</p>
+        <div class="fgrid" id="fgrid"></div>
+      </div>
+      <!-- SCHEDULE -->
+      <div class="view" id="vSched" hidden>
+        <div class="c">
+          <div class="li" style="padding-top:0"><div class="tx"><b>เปิดตั้งเวลา</b><span>อุ่นให้เสร็จพอดีเวลาทาน</span></div><label class="sw"><input type="checkbox" id="sOn" aria-label="เปิดตั้งเวลา"><i></i></label></div>
+          <label style="display:block;margin:10px 0 4px;font-size:13px;color:#566661" for="sTime">พร้อมทานเวลา</label>
+          <input type="time" id="sTime" value="12:00">
+          <label style="display:block;margin:10px 0 4px;font-size:13px;color:#566661" for="sProg">โปรแกรม</label>
+          <select id="sProg"></select>
+          <div class="plan" id="plan"></div>
+          <div class="note">แอปคิดเวลาเริ่มอุ่นจากอุณหภูมิในกล่องตอนนี้ ความเร็วในการอุ่นประมาณ 1.5°C ต่อนาที และเวลาคงความร้อนของโปรแกรมที่เลือก</div>
+        </div>
+        <div class="c"><b style="font-family:Prompt">ทำซ้ำทุกวัน</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px" id="days"></div></div>
+      </div>
+      <!-- HISTORY -->
+      <div class="view" id="vHist" hidden>
+        <div class="c"><b style="font-family:Prompt">อุณหภูมิรอบนี้</b><span style="font-size:12px;color:#566661;display:block">แกนนอนเป็นนาที (จำลอง)</span><div class="chart" id="chart"><svg id="chSvg"></svg></div></div>
+        <div class="c"><div class="row3" style="margin:0"><div><span>สูงสุด</span><b id="sMax">–</b></div><div><span>เวลาอุ่น</span><b id="sDur">0 น.</b></div><div><span>พลังงาน</span><b id="sWh">0 Wh</b></div></div></div>
+        <div class="c"><b style="font-family:Prompt">มื้อที่ผ่านมา</b><div id="past"></div><p class="small" style="margin:6px 0 0;color:#566661">ข้อมูลตัวอย่าง</p></div>
+      </div>
+     </div>
+     <div class="tabbar" role="tablist">
+      <button role="tab" aria-selected="true" data-v="vHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-3"/></svg>หน้าหลัก</button>
+      <button role="tab" aria-selected="false" data-v="vProg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M9 4c-1 2 1 3 0 5M14 4c-1 2 1 3 0 5"/></svg>โปรแกรม</button>
+      <button role="tab" aria-selected="false" data-v="vSched"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M5 3L2 6M19 3l3 3"/></svg>ตั้งเวลา</button>
+      <button role="tab" aria-selected="false" data-v="vHist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>ประวัติ</button>
+     </div>
+     <div class="sheet" id="sheet" role="dialog" aria-label="ตั้งค่าโปรแกรม">
+       <div class="cur" style="margin-bottom:6px"><div class="ic" id="shIc"></div><div><h3 id="shN">ข้าวสวย</h3><span id="shD"></span></div></div>
+       <div class="adj"><span>อุณหภูมิ</span><div class="st2"><button data-a="t" data-d="-1" aria-label="ลดอุณหภูมิ">−</button><b id="shT">65°C</b><button data-a="t" data-d="1" aria-label="เพิ่มอุณหภูมิ">+</button></div></div>
+       <div class="adj"><span>คงความร้อน</span><div class="st2"><button data-a="m" data-d="-5" aria-label="ลดเวลา">−</button><b id="shM">20 น.</b><button data-a="m" data-d="5" aria-label="เพิ่มเวลา">+</button></div></div>
+       <div class="note" id="shNote"></div>
+       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px"><button class="cbtn" style="background:#e3ece8;color:#13201c" id="shX">ยกเลิก</button><button class="cbtn" id="shGo">เริ่มอุ่นเลย</button></div>
+     </div>
+    </div>
+   </div>
+
+   <div class="stage" id="stage">
+     <div class="badge" id="badge"><b></b><span id="badgeT">บลูทูธ: ยังไม่เชื่อมต่อ</span></div>
+     <span class="cap" id="cap">กำลังโหลดฉาก 3 มิติ…</span>
+   </div>
+  </div>
+ </div>
+</header>
+
+<style>
+.ptable{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:28px}
+.pc{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.pc svg{width:44px;height:44px}
+.pc h3{font-size:18px}.pc .tt{font:600 26px Prompt,sans-serif;color:var(--heat)}.pc p{margin:0;font-size:14px;color:var(--mute)}
+@media(max-width:1000px){.ptable{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.ptable{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="programs"><div class="wrap">
+  <p class="kick">โปรแกรมตามชนิดอาหาร</p><h2>อาหารแต่ละอย่าง อุ่นไม่เหมือนกัน</h2>
+  <p class="small" style="max-width:70ch;margin-top:10px">ค่าทั้งหมดเป็นค่าตั้งต้นที่เสนอสำหรับแนวคิดนี้ ผู้ใช้ปรับในแอปได้ หลักทั่วไปด้านความปลอดภัยอาหารคือเก็บอาหารร้อนไว้ที่ 60°C ขึ้นไป และอุ่นอาหารค้างคืนให้ร้อนทั่วถึงราว 74°C</p>
+  <div class="ptable" id="ptable"></div>
+</div></section>
+
+<style>
+.how{background:var(--paper);border-block:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px;counter-reset:s}
+.st3{position:relative;padding:22px 22px 22px 80px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
+.st3::before{counter-increment:s;content:counter(s);position:absolute;left:20px;top:20px;width:44px;height:44px;border-radius:14px;background:var(--body);color:#13201c;display:grid;place-items:center;font:700 22px Prompt,sans-serif}
+.st3 h3{font-size:18px;margin-bottom:4px}.st3 p{margin:0;color:var(--mute);font-size:15px}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band how" id="howto"><div class="wrap">
+  <p class="kick">วิธีใช้งาน</p><h2>เริ่มใช้ได้ใน 6 ขั้น</h2>
+  <div class="steps">
+    <div class="st3"><h3>ชาร์จและติดตั้งแอป</h3><p>ชาร์จกล่องผ่าน USB-C จนไฟเขียว แล้วติดตั้งแอปอุ่นใจบนมือถือ</p></div>
+    <div class="st3"><h3>จับคู่บลูทูธ</h3><p>กดปุ่มเปิดบนกล่องค้าง 3 วินาทีจนไฟกะพริบสีฟ้า แล้วกด "ค้นหาและเชื่อมต่อ" ในแอป</p></div>
+    <div class="st3"><h3>เลือกโปรแกรมอาหาร</h3><p>ไปที่แท็บโปรแกรม เลือกชนิดอาหาร ปรับอุณหภูมิหรือเวลาได้ก่อนกดเริ่ม</p></div>
+    <div class="st3"><h3>ตั้งเวลาพร้อมทาน</h3><p>บอกเวลาที่จะกิน แอปคำนวณเวลาเริ่มอุ่นให้เอง อาหารร้อนพอดีตอนพักเที่ยง</p></div>
+    <div class="st3"><h3>รับการแจ้งเตือน</h3><p>แอปแจ้งเมื่ออาหารพร้อม แบตใกล้หมด หรือฝายังล็อกไม่สนิท</p></div>
+    <div class="st3"><h3>ล้างและเก็บ</h3><p>ยกถาดสแตนเลสออกไปล้าง เช็ดตัวกล่องด้วยผ้าหมาด ห้ามจุ่มตัวกล่องลงน้ำ</p></div>
+  </div>
+</div></section>
+
+<style>
+.arch{display:grid;grid-template-columns:1fr auto 1.1fr auto 1.4fr;gap:14px;align-items:center;margin-top:28px}
+.node{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.node h3{font-size:18px;margin-bottom:6px}.node p{margin:0;font-size:14px;color:var(--mute)}
+.node.mcu{background:var(--deep);color:var(--bg);border-color:var(--deep)}.node.mcu p{color:color-mix(in srgb,var(--bg) 80%,transparent)}
+.link{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--mute);text-align:center}
+.link i{display:block;width:64px;height:2px;background:repeating-linear-gradient(90deg,var(--deep) 0 6px,transparent 6px 10px);position:relative}
+.link i::after{content:"";position:absolute;right:-2px;top:-4px;border:5px solid transparent;border-left-color:var(--deep)}
+.parts{display:grid;gap:8px}
+.parts div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px}.parts b{font-family:Prompt}
+@media(max-width:900px){.arch{grid-template-columns:minmax(0,1fr)}.link i{width:2px;height:34px;background:repeating-linear-gradient(180deg,var(--deep) 0 6px,transparent 6px 10px)}.link i::after{right:-4px;top:auto;bottom:-6px;border-left-color:transparent;border-top-color:var(--deep)}}
+</style>
+<section class="band" id="arch"><div class="wrap">
+  <p class="kick">เบื้องหลัง</p><h2>แผนผังระบบที่เสนอ</h2>
+  <div class="arch">
+    <div class="node"><h3>แอปมือถือ</h3><p>ดูอุณหภูมิ เลือกโปรแกรม ตั้งเวลา รับแจ้งเตือน เก็บประวัติ</p></div>
+    <div class="link"><i></i>Bluetooth LE</div>
+    <div class="node mcu"><h3>ไมโครคอนโทรลเลอร์ ESP32-C3</h3><p>รับคำสั่งจากแอป คุมความร้อนด้วย PID และตัดไฟเมื่อเกิน 80°C</p></div>
+    <div class="link"><i></i>สั่งงาน / อ่านค่า</div>
+    <div class="parts">
+      <div><b>เซนเซอร์อุณหภูมิ</b> · NTC ใต้ถาด</div>
+      <div><b>แผ่นทำความร้อน PTC</b> · ขับผ่าน MOSFET</div>
+      <div><b>จอ LCD + ปุ่ม + LED</b> · หน้ากล่อง</div>
+      <div><b>เซนเซอร์ฝา</b> · แม่เหล็ก + reed switch</div>
+      <div><b>แบต Li-ion + ชาร์จ USB-C</b></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.faq{max-width:820px;margin-top:24px}
+details{border-bottom:1px solid var(--line);padding:4px 0}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center;font:600 17px Prompt,sans-serif;min-height:56px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:24px;color:var(--deep);transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin:0 0 16px;color:var(--mute)}
+footer{background:var(--paper);border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;color:var(--mute);font-size:14px}
+footer a{color:var(--deep)}
+</style>
+<section class="band how" id="faq"><div class="wrap">
+  <p class="kick">คำถามที่พบบ่อย</p><h2>ข้อสงสัยก่อนใช้</h2>
+  <div class="faq">
+    <details><summary>ไม่มีอินเทอร์เน็ตใช้แอปได้ไหม</summary><p>ได้ แอปคุยกับกล่องผ่านบลูทูธโดยตรงในระยะประมาณ 10 เมตร ไม่ต้องใช้อินเทอร์เน็ต</p></details>
+    <details><summary>ถ้าไม่มีแอป ยังใช้กล่องได้ไหม</summary><p>ได้ กดปุ่มบนกล่องเพื่อเปิดอุ่นได้เลย กล่องจะใช้โปรแกรมล่าสุดที่ตั้งไว้ และจอหน้ากล่องยังแสดงอุณหภูมิตามปกติ</p></details>
+    <details><summary>ความปลอดภัยมีอะไรบ้าง</summary><p>ตัดไฟเองเมื่อเกิน 80°C ไม่ให้อุ่นถ้าฝายังไม่ล็อก และถ้าแบตต่ำกว่า 10% จะหยุดอุ่นพร้อมแจ้งเตือนในแอป</p></details>
+    <details><summary>อุ่นนมหรืออาหารเด็กได้ไหม</summary><p>มีโปรแกรมอุ่นอ่อนที่ 40°C ให้ แต่ควรเขย่าและลองอุณหภูมิก่อนป้อนทุกครั้ง</p></details>
+    <details><summary>แบตเตอรี่อยู่ได้นานแค่ไหน</summary><p>เป็นค่าที่ต้องทดสอบจากต้นแบบจริง สำหรับแนวคิดนี้ตั้งเป้าให้อุ่นได้อย่างน้อย 2 มื้อต่อการชาร์จหนึ่งครั้ง</p></details>
+  </div>
+</div></section>
+<footer class="band" style="padding-block:28px"><div class="wrap"><span><b style="color:var(--ink);font-family:Prompt">อุ่นใจ Box</b> · แนวคิดแอปควบคุม</span><a href="index.html">← กลับไปดูตัวกล่องและแบบ 2D</a></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const IC={
+ rice:'<svg viewBox="0 0 40 40" fill="none" stroke="#1f6b57" stroke-width="2.2" stroke-linejoin="round"><path d="M5 20h30a15 13 0 0 1-30 0z" fill="#bfe3d8"/><path d="M8 20c1-7 6-10 12-10s11 3 12 10" fill="#fff"/></svg>',
+ curry:'<svg viewBox="0 0 40 40" fill="none" stroke="#1f6b57" stroke-width="2.2" stroke-linejoin="round"><path d="M6 17h28v9a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8z" fill="#f2b37a"/><path d="M3 17h34M14 6c-2 3 2 5 0 8M21 6c-2 3 2 5 0 8M28 6c-2 3 2 5 0 8" stroke="#ff7448"/></svg>',
+ stir:'<svg viewBox="0 0 40 40" fill="none" stroke="#1f6b57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h26a13 10 0 0 1-26 0z" fill="#bfe3d8"/><path d="M30 20l7-3"/><circle cx="13" cy="15" r="2.5" fill="#6fae4f"/><circle cx="20" cy="13" r="2.5" fill="#ff7448"/></svg>',
+ milk:'<svg viewBox="0 0 40 40" fill="none" stroke="#1f6b57" stroke-width="2.2" stroke-linejoin="round"><path d="M16 3h8v5l3 5v22a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2V13l3-5z" fill="#fff"/><path d="M13 21h14v10H13z" fill="#bfe3d8"/></svg>',
+ bread:'<svg viewBox="0 0 40 40" fill="none" stroke="#1f6b57" stroke-width="2.2" stroke-linejoin="round"><path d="M7 34V19a6 6 0 0 1 2-12h22a6 6 0 0 1 2 12v15z" fill="#f4d29c"/><path d="M14 16l3 3M22 16l3 3" stroke-linecap="round"/></svg>',
+ meat:'<svg viewBox="0 0 40 40" fill="none" stroke="#1f6b57" stroke-width="2.2" stroke-linejoin="round"><path d="M8 22c-3-9 6-16 14-14s12 10 8 16-17 7-22-2z" fill="#e2785f"/><path d="M28 30l6 6" stroke-linecap="round"/><circle cx="20" cy="18" r="3.5" fill="#fff"/></svg>',
+ congee:'<svg viewBox="0 0 40 40" fill="none" stroke="#1f6b57" stroke-width="2.2" stroke-linejoin="round"><path d="M5 18h30a15 14 0 0 1-30 0z" fill="#fbf6e9"/><circle cx="20" cy="22" r="3" fill="#f2b33d"/><path d="M26 4l-6 14" stroke-linecap="round"/></svg>',
+ left:'<svg viewBox="0 0 40 40" fill="none" stroke="#1f6b57" stroke-width="2.2" stroke-linejoin="round"><rect x="6" y="12" width="28" height="22" rx="5" fill="#bfe3d8"/><path d="M10 12V8h20v4" /><path d="M20 18v8l5 3" stroke="#ff7448" stroke-linecap="round"/></svg>'};
+const PR=[
+ {id:'rice',n:'ข้าวสวย / ข้าวเหนียว',t:65,m:20,note:'เติมน้ำ 1–2 ช้อนโต๊ะก่อนอุ่น ข้าวจะไม่แข็ง'},
+ {id:'curry',n:'แกง / ต้ม / ซุป',t:75,m:25,note:'อาหารน้ำอุ่นได้ร้อนกว่า เลือกปิดฝาล็อกให้สนิทกันหก'},
+ {id:'stir',n:'ผัด / ทอด',t:60,m:15,note:'อุ่นนานไปของทอดจะนิ่ม แนะนำไม่เกิน 15 นาที'},
+ {id:'meat',n:'เนื้อสัตว์ / ไข่',t:70,m:20,note:'หั่นชิ้นเล็กเพื่อให้ร้อนทั่วถึง'},
+ {id:'congee',n:'โจ๊ก / ข้าวต้ม',t:70,m:20,note:'คนก่อนทานเพราะด้านล่างจะร้อนกว่า'},
+ {id:'left',n:'อาหารค้างคืน',t:75,m:30,note:'อุ่นให้ร้อนทั่วถึงราว 74°C ก่อนทาน'},
+ {id:'bread',n:'ขนมปัง / ขนม',t:50,m:10,note:'อุ่นอ่อนพอนุ่ม ไม่แห้ง'},
+ {id:'milk',n:'นม / อาหารเด็ก',t:40,m:10,note:'เขย่าและลองอุณหภูมิก่อนป้อนทุกครั้ง'}];
+$('ptable').innerHTML=PR.map(p=>'<div class="pc">'+IC[p.id]+'<h3>'+p.n+'</h3><span class="tt">'+p.t+'°C</span><p>คงความร้อน '+p.m+' นาที · '+p.note+'</p></div>').join('');
+
+const S={conn:'off',on:false,now:30,tgt:65,hold:20,holdLeft:0,prog:PR[0],bat:82,log:[],ready:false,wh:0,mx:0,dur:0,sched:false,simMin:0};
+window.S=S;
+// toast
+let tTimer;function toast(t,m){$('tT').textContent=t;$('tM').textContent=m;$('toast').classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').classList.remove('on'),3200)}
+// tabs
+const titles={vHome:'หน้าหลัก',vProg:'โปรแกรมอาหาร',vSched:'ตั้งเวลา',vHist:'ประวัติ'};
+function tab(v){document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));Object.keys(titles).forEach(k=>$(k).hidden=k!==v);$('vTitle').textContent=titles[v];if(v==='vHist')chart()}
+document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>tab(b.dataset.v));
+// connect
+function pair(){if(S.conn==='on'){S.conn='off';S.on=false;renderAll();toast('ตัดการเชื่อมต่อแล้ว','กล่องยังใช้ปุ่มบนตัวเครื่องได้ตามปกติ');return}
+ S.conn='scan';renderAll();setTimeout(()=>{S.conn='on';renderAll();toast('เชื่อมต่อแล้ว','อุ่นใจ Box · ห่างประมาณ 1 เมตร')},1600)}
+$('conn').onclick=pair;$('pairBtn').onclick=pair;
+// food grid
+$('fgrid').innerHTML=PR.map((p,i)=>'<button class="fg" data-i="'+i+'" aria-pressed="'+(i===0)+'">'+IC[p.id]+'<b>'+p.n+'</b><span>'+p.t+'°C · '+p.m+' นาที</span></button>').join('');
+$('sProg').innerHTML=PR.map((p,i)=>'<option value="'+i+'">'+p.n+' · '+p.t+'°C</option>').join('');
+let draft=null;
+function openSheet(i){const p=PR[i];draft={i,t:p.t,m:p.m};$('shIc').innerHTML=IC[p.id];$('shN').textContent=p.n;$('shD').textContent='ค่าแนะนำ '+p.t+'°C · '+p.m+' นาที';$('shNote').textContent=p.note;shUpd();$('sheet').classList.add('on')}
+function shUpd(){$('shT').textContent=draft.t+'°C';$('shM').textContent=draft.m+' น.'}
+$('fgrid').onclick=e=>{const b=e.target.closest('.fg');if(b)openSheet(+b.dataset.i)};
+$('sheet').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const d=+b.dataset.d;if(b.dataset.a==='t')draft.t=Math.max(40,Math.min(80,draft.t+d));else draft.m=Math.max(5,Math.min(60,draft.m+d));shUpd()};
+$('shX').onclick=()=>$('sheet').classList.remove('on');
+$('shGo').onclick=()=>{const p=PR[draft.i];S.prog=p;S.tgt=draft.t;S.hold=draft.m;$('sheet').classList.remove('on');
+ document.querySelectorAll('.fg').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===draft.i));$('sProg').value=draft.i;
+ if(S.conn!=='on'){toast('ยังไม่ได้เชื่อมต่อ','บันทึกโปรแกรมไว้แล้ว เชื่อมต่อแล้วกดเริ่มอุ่นได้เลย');tab('vHome');renderAll();return}
+ start();tab('vHome')};
+$('chg').onclick=()=>tab('vProg');$('toSched').onclick=()=>tab('vSched');
+function start(){S.on=true;S.ready=false;S.holdLeft=S.hold;S.log=[];S.mx=0;S.dur=0;S.wh=0;S.simMin=0;renderAll();toast('เริ่มอุ่น: '+S.prog.n,'ตั้งไว้ '+S.tgt+'°C แล้วคงความร้อน '+S.hold+' นาที')}
+$('pBtn').onclick=()=>{if(S.conn!=='on')return;if(S.on){S.on=false;renderAll();toast('หยุดอุ่นแล้ว','อุณหภูมิจะค่อยๆ ลดลง')}else start()};
+// schedule
+const DAYS=['จ','อ','พ','พฤ','ศ','ส','อา'];$('days').innerHTML=DAYS.map((d,i)=>'<button class="conn'+(i<5?' on':'')+'" aria-pressed="'+(i<5)+'" style="min-width:44px;justify-content:center">'+d+'</button>').join('');
+$('days').onclick=e=>{const b=e.target.closest('button');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);plan()};
+function plan(){const p=PR[+$('sProg').value],[h,m]=$('sTime').value.split(':').map(Number);const heat=Math.max(1,Math.ceil((p.t-S.now)/1.5));const tot=heat+p.m;let st=h*60+m-tot;st=(st+1440)%1440;
+ const f=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+ $('plan').innerHTML='<span>เริ่มอุ่น</span><b>'+f(st)+'</b><span>ใช้เวลาอุ่น</span><b>≈'+heat+' นาที</b><span>คงความร้อน</span><b>'+p.m+' นาที</b><span>พร้อมทาน</span><b>'+$('sTime').value+'</b>';
+ const days=[...document.querySelectorAll('#days button')].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent);
+ $('schedSum').textContent=$('sOn').checked?'พร้อมทาน '+$('sTime').value+' · '+p.n+(days.length?' · '+days.join(' '):''):'ปิดอยู่'}
+['sTime','sProg'].forEach(id=>$(id).oninput=plan);$('sOn').onchange=()=>{plan();if($('sOn').checked)toast('ตั้งเวลาแล้ว','จะเริ่มอุ่นอัตโนมัติก่อนเวลาทาน')};
+plan();
+// past meals (sample)
+const past=[['วันนี้ 12:05','ข้าวสวย','65°C'],['เมื่อวาน 12:10','แกง / ต้ม / ซุป','75°C'],['จันทร์ 11:58','ผัด / ทอด','60°C']];
+$('past').innerHTML=past.map(r=>'<div class="li"><div class="tx"><b>'+r[1]+'</b><span>'+r[0]+'</span></div><b style="font-family:Prompt">'+r[2]+'</b></div>').join('');
+// clock
+function clk(){const d=new Date();$('clock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}clk();setInterval(clk,15000);
+
+function renderAll(){const c=$('conn');c.className='conn'+(S.conn==='on'?' on':S.conn==='scan'?' scan':'');c.querySelector('span').textContent=S.conn==='on'?'เชื่อมต่อแล้ว':S.conn==='scan'?'กำลังค้นหา…':'ยังไม่เชื่อมต่อ';
+ $('homeOff').hidden=S.conn==='on';$('homeTip').hidden=S.conn==='on';$('homeOn').hidden=S.conn!=='on';$('pairBtn').textContent=S.conn==='scan'?'กำลังค้นหา…':'ค้นหาและเชื่อมต่อ';
+ $('badge').className='badge'+(S.conn==='on'?' on':'');$('badgeT').textContent='บลูทูธ: '+(S.conn==='on'?'เชื่อมต่อแล้ว':S.conn==='scan'?'กำลังค้นหา…':'ยังไม่เชื่อมต่อ');
+ $('curIc').innerHTML=IC[S.prog.id];$('curN').textContent=S.prog.n;$('curD').textContent=S.tgt+'°C · คงความร้อน '+S.hold+' นาที';
+ const pb=$('pBtn');pb.classList.toggle('on',S.on);pb.querySelector('span').textContent=S.on?'หยุดอุ่น':'เริ่มอุ่น';live()}
+function live(){const n=Math.round(S.now),heating=S.on&&S.now<S.tgt-.5;
+ const f=Math.max(0,Math.min(1,(S.now-20)/(90-20))),tf=(S.tgt-20)/70;$('gArc').setAttribute('stroke-dasharray',(f*197.9)+' 263.9');
+ const a=(tf*270)*Math.PI/180;$('gTgt').setAttribute('cx',50+42*Math.cos(a));$('gTgt').setAttribute('cy',50+42*Math.sin(a));
+ $('gNow').textContent=n+'°';$('gTgtT').textContent=S.tgt+'°C';
+ const g=$('gSt');g.className='st'+(heating?' heat':S.on?' ready':'');g.textContent=heating?'กำลังอุ่น':S.on?'พร้อมทาน':'ปิดอยู่';
+ $('hBat').textContent=Math.round(S.bat)+'%';$('sbBat').textContent='● '+Math.round(S.bat)+'%';
+ $('hEta').textContent=!S.on?'–':heating?'≈'+Math.max(1,Math.round((S.tgt-S.now)/1.5))+' น.':Math.ceil(S.holdLeft)+' น.'}
+
+// sim: 1 real second = 1 sim minute
+let last=performance.now(),acc=0;
+function tick(t){const dt=Math.min(.1,(t-last)/1000);last=t;const sm=dt;// sim minutes
+ const goal=S.on?S.tgt:28,heating=S.on&&S.now<S.tgt-.5;
+ if(S.on){if(S.now<S.tgt)S.now=Math.min(S.tgt,S.now+1.5*sm);else S.now+= (S.tgt-S.now)*.2}
+ else S.now=Math.max(28,S.now-.35*sm);
+ if(S.on){S.dur+=sm;S.wh+=(heating?40:12)*sm/60;S.bat=Math.max(5,S.bat-(heating?.12:.03)*sm);S.mx=Math.max(S.mx,S.now);
+  if(!heating){if(!S.ready){S.ready=true;toast('อาหารพร้อมทานแล้ว',S.prog.n+' ร้อนได้ที่ '+S.tgt+'°C')}S.holdLeft-=sm;if(S.holdLeft<=0){S.on=false;S.ready=false;renderAll();toast('ครบเวลาคงความร้อน','ปิดการอุ่นแล้ว อาหารจะค่อยๆ เย็นลง')}}}
+ acc+=dt;if(acc>.25){acc=0;if(S.on||S.log.length){S.log.push([S.dur,S.now]);if(S.log.length>240)S.log.shift()}S.simMin+=.25;live();if(!$('vHist').hidden)chart()}
+ requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+function chart(){const s=$('chSvg'),W=s.clientWidth||300,H=s.clientHeight||170;const L=S.log;$('sMax').textContent=L.length?Math.round(S.mx)+'°C':'–';$('sDur').textContent=Math.round(S.dur)+' น.';$('sWh').textContent=S.wh.toFixed(1)+' Wh';
+ if(L.length<2){s.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle" font-size="13" fill="#566661">เริ่มอุ่นเพื่อดูกราฟ</text>';return}
+ const x0=L[0][0],x1=Math.max(x0+5,L[L.length-1][0]),y0=20,y1=90,px=x=>30+(x-x0)/(x1-x0)*(W-40),py=y=>H-22-(y-y0)/(y1-y0)*(H-34);
+ let g='';[30,50,70,90].forEach(v=>{g+='<line x1="30" x2="'+(W-10)+'" y1="'+py(v)+'" y2="'+py(v)+'" stroke="#e3ece8"/><text x="24" y="'+(py(v)+4)+'" font-size="10" text-anchor="end" fill="#566661">'+v+'</text>'});
+ g+='<line x1="30" x2="'+(W-10)+'" y1="'+py(S.tgt)+'" y2="'+py(S.tgt)+'" stroke="#ff7448" stroke-dasharray="4 3"/><text x="'+(W-12)+'" y="'+(py(S.tgt)-4)+'" font-size="10" text-anchor="end" fill="#c2410c">ตั้งไว้ '+S.tgt+'°</text>';
+ const d=L.map((p,i)=>(i?'L':'M')+px(p[0]).toFixed(1)+' '+py(p[1]).toFixed(1)).join('');
+ g+='<path d="'+d+'L'+px(L[L.length-1][0])+' '+(H-22)+'L'+px(L[0][0])+' '+(H-22)+'Z" fill="#bfe3d8" opacity=".5"/><path d="'+d+'" fill="none" stroke="#1f6b57" stroke-width="2.4"/>';
+ g+='<text x="30" y="'+(H-6)+'" font-size="10" fill="#566661">0</text><text x="'+(W-10)+'" y="'+(H-6)+'" font-size="10" text-anchor="end" fill="#566661">'+Math.round(x1-x0)+' นาที</text>';
+ s.innerHTML=g}
+renderAll();
+}
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script>
+{
+const stage=document.getElementById('stage'),cap=document.getElementById('cap'),S=window.S;
+if(!window.THREE||!S){cap.textContent='โหลดฉาก 3 มิติไม่สำเร็จ ลองรีเฟรชหน้า'}else{
+const W=220,D=150,BH=95,LH=25,R=14;
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,1,4000);const base=new THREE.Vector3(200,320,740);cam.position.copy(base);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.target.set(70,95,0);ctl.minDistance=300;ctl.maxDistance=1500;ctl.maxPolarAngle=Math.PI*.495;
+scene.add(new THREE.HemisphereLight(0xffffff,0x9fb8b0,.8));
+const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(240,480,320);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-400,right:400,top:400,bottom:-400,near:10,far:1600});scene.add(sun);
+const fl=new THREE.DirectionalLight(0xdff5ee,.35);fl.position.set(-300,160,-200);scene.add(fl);
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.ShadowMaterial({opacity:.18}));gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;scene.add(gnd);
+const col=c=>new THREE.Color(c).convertSRGBToLinear(),mat=(c,r=.55,m=0)=>new THREE.MeshStandardMaterial({color:col(c),roughness:r,metalness:m});
+const M={body:mat('#bfe3d8',.5),lid:mat('#f0f0ee',.42),handle:mat('#8f8f8f',.55),dark:mat('#1b1d1c',.35),clip:mat('#cfd4d2',.4),btn:mat('#e6eae8',.5),
+ led:new THREE.MeshStandardMaterial({color:col('#8a908e'),emissive:col('#000'),roughness:.3}),phone:mat('#1a1c1c',.3,.4),frame:mat('#9aa3a0',.25,.8)};
+const rr=(w,d,r,s)=>{s=s||new THREE.Shape();const x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s};
+function ext(sh,h,bev=0){const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(.1,h-bev*2),bevelEnabled:bev>0,bevelSize:bev,bevelThickness:bev,bevelSegments:3,curveSegments:12});g.rotateX(-Math.PI/2);g.translate(0,bev,0);return g}
+const mesh=(g,m,y=0)=>{const o=new THREE.Mesh(g,m);o.position.y=y;o.castShadow=o.receiveShadow=true;return o};
+// lunchbox (closed)
+const box=new THREE.Group();box.position.set(-70,0,0);box.rotation.y=.35;scene.add(box);
+box.add(mesh(ext(rr(W,D,R),BH,1.5),M.body,0));box.add(mesh(ext(rr(W,D,R),LH,3),M.lid,BH));
+const hd=new THREE.Mesh(new THREE.CylinderGeometry(8,8,50,24),M.handle);hd.rotation.z=Math.PI/2;hd.position.set(0,BH+LH+10,-6);hd.castShadow=true;box.add(hd);
+[-25,25].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(8,24,16),M.handle);e.position.set(x,BH+LH+10,-6);e.castShadow=true;box.add(e)});
+[-1,1].forEach(s=>{const c=new THREE.Mesh(new THREE.BoxGeometry(5,18,18),M.clip);c.position.set(s*(W/2+1.5),BH+2,0);box.add(c)});
+const cv=document.createElement('canvas');cv.width=320;cv.height=170;const cx=cv.getContext('2d');const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;
+const bez=new THREE.Mesh(new THREE.BoxGeometry(65,35,3),M.dark);bez.position.set(0,57,D/2+.5);box.add(bez);
+const scr=new THREE.Mesh(new THREE.PlaneGeometry(60,31.9),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));scr.position.set(0,57,D/2+2.1);box.add(scr);
+const pb=new THREE.Mesh(new THREE.CylinderGeometry(5,5,3,24),M.btn);pb.rotation.x=Math.PI/2;pb.position.set(-8,26,D/2+1.2);box.add(pb);
+const led=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,12),M.led);led.position.set(8,26,D/2+.6);box.add(led);
+const glow=new THREE.Mesh(new THREE.PlaneGeometry(W+40,D+40),new THREE.MeshBasicMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,10,64,64,64);r.addColorStop(0,'rgba(255,120,60,1)');r.addColorStop(1,'rgba(255,120,60,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})(),transparent:true,opacity:0,depthWrite:false}));
+glow.rotation.x=-Math.PI/2;glow.position.y=1;box.add(glow);
+// phone on stand
+const ph=new THREE.Group();ph.position.set(230,0,60);ph.rotation.y=-.45;scene.add(ph);
+const stand=mesh(ext(rr(90,60,12),8,2),mat('#e9eeec',.5),0);ph.add(stand);
+const pg=new THREE.Group();pg.position.set(0,8,-6);pg.rotation.x=-.22;ph.add(pg);
+const PW=78,PH=160;
+const pbody=new THREE.Mesh(new THREE.ExtrudeGeometry(rr(PW,PH,12),{depth:7,bevelEnabled:true,bevelSize:1.5,bevelThickness:1.5,bevelSegments:3}),M.phone);pbody.position.set(0,PH/2,-3.5);pbody.castShadow=true;pg.add(pbody);
+const pc=document.createElement('canvas');pc.width=360;pc.height=740;const px=pc.getContext('2d');const ptex=new THREE.CanvasTexture(pc);ptex.encoding=THREE.sRGBEncoding;ptex.anisotropy=4;
+const pscr=new THREE.Mesh(new THREE.PlaneGeometry(PW-6,PH-6),new THREE.MeshBasicMaterial({map:ptex,toneMapped:false}));pscr.position.set(0,PH/2,5.2);pg.add(pscr);
+// signal arcs
+const arcs=[];for(let i=0;i<3;i++){const a=new THREE.Mesh(new THREE.TorusGeometry(14+i*12,1.6,8,40,Math.PI/1.6),new THREE.MeshBasicMaterial({color:col('#3b82f6'),transparent:true,opacity:0}));
+ a.position.set(110,250,30);a.rotation.set(0,-.4,Math.PI*.2);scene.add(a);arcs.push(a)}
+// dots path between phone and box
+const pathPts=[new THREE.Vector3(205,175,55),new THREE.Vector3(110,260,30),new THREE.Vector3(-60,190,10)];const curve=new THREE.QuadraticBezierCurve3(...pathPts);
+const dots=[];for(let i=0;i<10;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(2.6,10,8),new THREE.MeshBasicMaterial({color:col('#3b82f6'),transparent:true,opacity:0}));scene.add(d);dots.push(d)}
+// textures
+let lk='';
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function draw(){const n=Math.round(S.now),heating=S.on&&S.now<S.tgt-.5,k=[n,S.on,heating,S.tgt,S.conn,S.prog.id,Math.round(S.bat)].join('|');if(k===lk)return;lk=k;
+ // box screen
+ cx.fillStyle='#0d100f';cx.fillRect(0,0,320,170);cx.textAlign='center';cx.textBaseline='middle';
+ cx.fillStyle=S.on?'#eafff7':'#56605d';cx.font='600 84px Prompt,sans-serif';cx.fillText(n+'°C',160,76);
+ cx.font='500 22px Prompt,sans-serif';cx.fillStyle=!S.on?'#56605d':heating?'#ff8a5c':'#5be3a2';cx.fillText(!S.on?(S.conn==='on'?'BT ●  STANDBY':'OFF'):heating?'HEATING → '+S.tgt+'°':'READY',160,142);tex.needsUpdate=true;
+ // phone screen
+ const c=px;c.fillStyle='#f4f8f6';c.fillRect(0,0,360,740);c.textAlign='left';c.textBaseline='alphabetic';
+ c.fillStyle='#13201c';c.font='600 22px Prompt,sans-serif';c.fillText('อุ่นใจ',28,70);
+ c.font='500 16px Prompt,sans-serif';c.fillStyle=S.conn==='on'?'#1d4ed8':'#7a8a85';c.textAlign='right';c.fillText(S.conn==='on'?'● เชื่อมต่อแล้ว':'○ ไม่ได้เชื่อมต่อ',332,70);
+ c.fillStyle='#fff';rrect(c,20,100,320,360,30);c.fill();
+ const cx0=180,cy0=280,r=110,a0=Math.PI*.75,span=Math.PI*1.5,f=Math.max(0,Math.min(1,(S.now-20)/70));
+ c.lineCap='round';c.lineWidth=22;c.strokeStyle='#e3ece8';c.beginPath();c.arc(cx0,cy0,r,a0,a0+span);c.stroke();
+ const gr=c.createLinearGradient(70,0,290,0);gr.addColorStop(0,'#6fd3b2');gr.addColorStop(1,'#ff7448');c.strokeStyle=gr;c.beginPath();c.arc(cx0,cy0,r,a0,a0+span*Math.max(.001,f));c.stroke();
+ c.textAlign='center';c.fillStyle='#13201c';c.font='700 76px Prompt,sans-serif';c.fillText(n+'°',cx0,300);
+ c.font='500 18px Prompt,sans-serif';c.fillStyle='#566661';c.fillText('ตั้งไว้ '+S.tgt+'°C',cx0,336);
+ c.fillStyle=!S.on?'#e3ece8':heating?'#ffe6dc':'#d7f5e6';rrect(c,cx0-70,380,140,40,20);c.fill();c.fillStyle=!S.on?'#566661':heating?'#c2410c':'#15803d';c.font='600 18px Prompt,sans-serif';c.fillText(!S.on?'ปิดอยู่':heating?'กำลังอุ่น':'พร้อมทาน',cx0,407);
+ c.fillStyle='#fff';rrect(c,20,480,320,90,24);c.fill();c.textAlign='left';c.fillStyle='#13201c';c.font='600 20px Prompt,sans-serif';c.fillText(S.prog.n,40,520);c.fillStyle='#566661';c.font='16px "IBM Plex Sans Thai",sans-serif';c.fillText(S.tgt+'°C · คงความร้อน '+S.hold+' นาที',40,550);
+ c.fillStyle=S.on?'#ff7448':'#13201c';rrect(c,20,592,320,64,22);c.fill();c.fillStyle='#fff';c.textAlign='center';c.font='600 20px Prompt,sans-serif';c.fillText(S.on?'หยุดอุ่น':'เริ่มอุ่น',180,632);
+ c.fillStyle='#566661';c.font='15px "IBM Plex Sans Thai",sans-serif';c.fillText('แบต '+Math.round(S.bat)+'%',180,700);ptex.needsUpdate=true}
+let first=true;const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(first){first=false;const k=Math.max(1,1.35/cam.aspect);cam.position.copy(ctl.target).add(base.clone().sub(ctl.target).multiplyScalar(k))}});ro.observe(stage);
+cap.textContent='ลากเพื่อหมุนดู · สั่งงานจากแอปทางซ้าย';
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(t){requestAnimationFrame(loop);const heating=S.on&&S.now<S.tgt-.5,on=S.conn==='on';draw();
+ M.led.emissive.copy(col(!S.on?(on?'#2563eb':'#000'):heating?'#ff7a3d':'#36d17f'));
+ glow.material.opacity+=(((heating?.55:S.on?.2:0))-glow.material.opacity)*.05;
+ arcs.forEach((a,i)=>{a.material.opacity=on?(rm?.5:.15+.6*Math.max(0,Math.sin(t*.004-i*.9))):S.conn==='scan'?.3*Math.abs(Math.sin(t*.01)):0});
+ dots.forEach((d,i)=>{const u=rm?i/10:((t*.0004+i/10)%1);d.position.copy(curve.getPoint(u));d.material.opacity=on&&S.on?.8*Math.sin(u*Math.PI):0});
+ if(!rm)pg.position.y=8+Math.sin(t*.0015)*2;
+ ctl.update();renderer.render(scene,cam)}
+requestAnimationFrame(loop);
+}}
+</script>
+</body>
+</html>
